@@ -28,8 +28,6 @@ export class ExtractionsController {
     )
     file: Express.Multer.File,
   ) {
-    return {
-      ...this.extractionsService.extract(file),
-    };
+    return this.extractionsService.extract(file);
   }
 }
