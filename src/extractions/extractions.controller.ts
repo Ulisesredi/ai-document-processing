@@ -13,14 +13,14 @@ import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller('extractions')
 export class ExtractionsController {
-  constructor(private extractionsService: ExtractionsService) {}
+  constructor(private readonly extractionsService: ExtractionsService) {}
 
   @Post()
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
   )
-  extract(
+  async extract(
     @UploadedFile(
       new ParseFilePipe({
         validators: [new FileTypeValidator({ fileType: 'application/pdf' })],

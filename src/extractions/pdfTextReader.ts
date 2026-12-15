@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PDFParse } from 'pdf-parse';
 
-interface PdfPageText {
+export interface PdfPageText {
   pageNumber: number;
   text: string;
 }

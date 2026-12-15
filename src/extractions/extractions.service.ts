@@ -1,19 +1,28 @@
 import { Injectable } from '@nestjs/common';
-import start_mock_response from '../mocks/start-response.js';
 import { PdfTextReader } from './pdfTextReader.js';
+import { GroqClient } from './groq/groq.client.js';
+import type { InvoiceExtraction } from './groq/groq.types.js';
 
 @Injectable()
 export class ExtractionsService {
-  constructor(private pdfTextReader: PdfTextReader) {}
+  constructor(
+    private readonly pdfTextReader: PdfTextReader,
+    private readonly groqClient: GroqClient,
+  ) {}
 
-  async extract(file: Express.Multer.File) {
+  async extract(file: Express.Multer.File): Promise<InvoiceExtraction> {
+    let pages;
+
     try {
-      const pages = await this.pdfTextReader.readPages(file.buffer);
-      console.log(pages);
+      pages = await this.pdfTextReader.readPages(file.buffer);
     } catch (error) {
-      throw new Error('Failed to parse file.');
+      throw new Error('Failed to parse file.', { cause: error });
     }
 
-    return start_mock_response;
+    const documentText = pages
+      .map((page) => `Página ${page.pageNumber}\n${page.text}`)
+      .join('\n\n');
+
+    return this.groqClient.callModel(documentText);
   }
 }
