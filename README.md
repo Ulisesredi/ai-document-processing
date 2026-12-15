@@ -1,143 +1,63 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# AI Document Processing
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend en NestJS para convertir PDFs en datos estructurados mediante un modelo de IA. El objetivo del proyecto es que distintas aplicaciones puedan reutilizar el mismo flujo de procesamiento documental y definir qué datos necesitan mediante perfiles.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+La API recibe un PDF y el tipo de documento. Lee el texto por página, solicita una extracción estructurada al modelo y valida la respuesta con el perfil seleccionado. Hoy está disponible el perfil `invoice`, que extrae los datos principales de una factura y genera una descripción breve.
 
-## Description
+El flujo actual admite PDFs con texto extraíble de hasta **5 MiB**. Los documentos escaneados que requieren OCR quedan fuera de esta versión.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Desarrollo local
 
-## Project setup
+Usá Node.js 24 y ejecutá `npm ci`. Creá un archivo `.env` en la raíz con estas variables. Los valores del ejemplo corresponden a GroqCloud.
 
-```bash
-$ npm install
+```dotenv
+MODEL_ENDPOINT=https://api.groq.com/openai/v1/chat/completions
+MODEL_ID=openai/gpt-oss-20b
+MODEL_API_KEY=tu_clave
 ```
 
-## Document extraction
+`MODEL_ENDPOINT` es la URL completa de Chat Completions. Para usar otro servicio o modelo, verificá que admita ese formato y salidas estructuradas con JSON Schema en modo estricto. El texto extraído del PDF se envía al proveedor configurado.
 
-Configure the following environment variables:
+Iniciá el servidor con `npm run start:dev`. La API escucha en `http://localhost:3000` por defecto. Podés cambiar el puerto con `PORT`.
 
-- `MODEL_ENDPOINT`: complete chat completions endpoint, for example `https://api.groq.com/openai/v1/chat/completions`.
-- `MODEL_ID`: model identifier, for example `openai/gpt-oss-20b`.
-- `MODEL_API_KEY`: API key for the configured endpoint.
+## Extraer una factura
 
-Send a PDF in the multipart field `file` to `POST /extractions?type=invoice`. The
-`type` query parameter is required and must identify a registered profile.
-
-## Compile and run the project
+Enviá `POST /extractions?type=invoice` con un archivo en el campo `file` de `multipart/form-data`. `type` es obligatorio y debe aparecer una sola vez con el identificador de un perfil registrado.
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+curl -F "file=@factura.pdf" "http://localhost:3000/extractions?type=invoice"
 ```
 
-## Run tests
+En PowerShell, usá `curl.exe`. En Postman, elegí **Body → form-data** y configurá `file` como tipo **File**.
 
-```bash
-# unit tests
-$ npm run test
+Una extracción exitosa devuelve `200 OK`. El perfil `invoice` devuelve este formato:
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```json
+{
+  "issuerName": "Comercio de Ejemplo S.A.",
+  "invoiceNumber": "0001-00000042",
+  "issuedOn": "2026-01-10",
+  "dueOn": null,
+  "currency": "ARS",
+  "totalAmount": "15000.00",
+  "summary": "Factura por la compra de un producto."
+}
 ```
 
-## Deployment
+Las siete claves siempre están presentes. En este perfil, cada valor es texto o `null` cuando el documento no respalda un dato.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+| Estado | Cuándo ocurre |
+| --- | --- |
+| `400 Bad Request` | Falta el archivo, su formato no corresponde a un PDF o `type` no es válido. |
+| `413 Payload Too Large` | El archivo supera los 5 MiB. |
+| `422 Unprocessable Entity` | El PDF no tiene texto extraíble. |
+| `502 Bad Gateway` | Falla la llamada al proveedor o su respuesta no cumple el contrato. |
+| `504 Gateway Timeout` | La llamada al proveedor supera los 10 segundos. |
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Agregar un perfil documental
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+1. Definí el perfil en [`src/extractions/model/profiles`](src/extractions/model/profiles). Usá `invoice` como referencia para armar las instrucciones, el esquema JSON y el parser que valida la respuesta en el backend.
+2. Registrá el nuevo perfil con su identificador en [`profiles/index.ts`](src/extractions/model/profiles/index.ts).
+3. Subí un PDF de ese tipo e indicá el identificador en `?type=...`. El resultado sigue el contrato del perfil elegido.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+El [`PdfTextReader`](src/extractions/pdfTextReader.ts) recupera el texto, [`ExtractionsService`](src/extractions/extractions.service.ts) coordina el flujo y [`ModelClient`](src/extractions/model/model.client.ts) adapta la petición al proveedor. Los perfiles concentran las decisiones específicas de cada tipo de documento.
