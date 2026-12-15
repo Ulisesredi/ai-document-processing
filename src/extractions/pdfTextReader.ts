@@ -14,10 +14,14 @@ export class PdfTextReader {
     try {
       const result = await parser.getText();
 
-      return result.pages.map(({ num, text }) => ({
-        pageNumber: num,
-        text,
-      }));
+      return result.pages
+        .map(({ num, text }) => {
+          return {
+            pageNumber: num,
+            text,
+          };
+        })
+        .filter((page) => !!page.text.trim());
     } finally {
       await parser.destroy();
     }

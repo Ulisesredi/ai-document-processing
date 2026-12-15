@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { PdfTextReader } from './pdfTextReader.js';
 import { GroqClient } from './groq/groq.client.js';
 import type { InvoiceExtraction } from './groq/groq.types.js';
@@ -19,6 +19,9 @@ export class ExtractionsService {
       throw new Error('Failed to parse file.', { cause: error });
     }
 
+    if (!pages.length) {
+      throw new UnprocessableEntityException('Failed to process empty file.');
+    }
     const documentText = pages
       .map((page) => `Página ${page.pageNumber}\n${page.text}`)
       .join('\n\n');
