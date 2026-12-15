@@ -31,6 +31,17 @@
 $ npm install
 ```
 
+## Document extraction
+
+Configure the following environment variables:
+
+- `MODEL_ENDPOINT`: complete chat completions endpoint, for example `https://api.groq.com/openai/v1/chat/completions`.
+- `MODEL_ID`: model identifier, for example `openai/gpt-oss-20b`.
+- `MODEL_API_KEY`: API key for the configured endpoint.
+
+Send a PDF in the multipart field `file` to `POST /extractions?type=invoice`. The
+`type` query parameter is required and must identify a registered profile.
+
 ## Compile and run the project
 
 ```bash

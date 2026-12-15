@@ -1,13 +1,3 @@
-export interface InvoiceExtraction {
-  issuerName: string | null;
-  invoiceNumber: string | null;
-  issuedOn: string | null;
-  dueOn: string | null;
-  currency: string | null;
-  totalAmount: string | null;
-  summary: string | null;
-}
-
 export interface JsonObjectSchema {
   readonly type: 'object';
   readonly properties: Readonly<Record<string, unknown>>;
@@ -15,14 +5,20 @@ export interface JsonObjectSchema {
   readonly additionalProperties: boolean;
 }
 
-interface GroqMessage {
+export interface ExtractionProfile<Result> {
+  readonly prompt: string;
+  readonly schema: JsonObjectSchema;
+  readonly parse: (value: unknown) => Result;
+}
+
+interface ModelMessage {
   readonly role: 'system' | 'user';
   readonly content: string;
 }
 
-export interface GroqInvoiceRequest {
+export interface ModelRequest {
   readonly model: string;
-  readonly messages: readonly GroqMessage[];
+  readonly messages: readonly ModelMessage[];
   readonly response_format: {
     readonly type: 'json_schema';
     readonly json_schema: {
@@ -33,7 +29,7 @@ export interface GroqInvoiceRequest {
   };
 }
 
-export interface GroqChatCompletionResponse {
+export interface ModelChatCompletionResponse {
   choices: Array<{
     message: {
       content: string;

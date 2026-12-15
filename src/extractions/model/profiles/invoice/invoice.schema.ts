@@ -1,4 +1,5 @@
-import type { InvoiceExtraction, JsonObjectSchema } from './groq.types.js';
+import type { JsonObjectSchema } from '../../model.types.js';
+import { InvoiceExtraction } from './types.js';
 
 const nullableString = {
   anyOf: [{ type: 'string' }, { type: 'null' }],
@@ -31,7 +32,7 @@ const invoiceFields = invoiceJsonSchema.required;
 
 export function parseInvoiceExtraction(value: unknown): InvoiceExtraction {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error('Groq returned an invalid invoice extraction.');
+    throw new Error('Model returned an invalid invoice extraction.');
   }
 
   const record = value as Record<string, unknown>;
@@ -50,7 +51,7 @@ export function parseInvoiceExtraction(value: unknown): InvoiceExtraction {
     hasInvalidFields ||
     keys.length !== invoiceFields.length
   ) {
-    throw new Error('Groq returned an invalid invoice extraction.');
+    throw new Error('Model returned an invalid invoice extraction.');
   }
 
   return record as unknown as InvoiceExtraction;

@@ -1,16 +1,23 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { PdfTextReader } from './pdfTextReader.js';
-import { GroqClient } from './groq/groq.client.js';
-import type { InvoiceExtraction } from './groq/groq.types.js';
+import { ModelClient } from './model/model.client.js';
+import {
+  getProfileParams,
+  type ProfileResult,
+  type ProfileType,
+} from './model/profiles/index.js';
 
 @Injectable()
 export class ExtractionsService {
   constructor(
     private readonly pdfTextReader: PdfTextReader,
-    private readonly groqClient: GroqClient,
+    private readonly modelClient: ModelClient,
   ) {}
 
-  async extract(file: Express.Multer.File): Promise<InvoiceExtraction> {
+  async extract(
+    file: Express.Multer.File,
+    profile: ProfileType,
+  ): Promise<ProfileResult> {
     let pages;
 
     try {
@@ -26,6 +33,9 @@ export class ExtractionsService {
       .map((page) => `Página ${page.pageNumber}\n${page.text}`)
       .join('\n\n');
 
-    return this.groqClient.callModel(documentText);
+    return this.modelClient.callModel<ProfileResult>(
+      documentText,
+      getProfileParams(profile),
+    );
   }
 }
