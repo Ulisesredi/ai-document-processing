@@ -3,7 +3,7 @@ import {
   invoiceJsonSchema,
   parseInvoiceExtraction,
 } from './invoice/invoice.schema.js';
-import { INVOICE_SYSTEM_PROMPT } from './invoice/types.js';
+import { INVOICE_SYSTEM_PROMPT } from './invoice/invoice.prompt.js';
 
 const profiles = {
   invoice: {

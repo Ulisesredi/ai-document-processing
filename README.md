@@ -61,3 +61,8 @@ Las siete claves siempre están presentes. En este perfil, cada valor es texto o
 3. Subí un PDF de ese tipo e indicá el identificador en `?type=...`. El resultado sigue el contrato del perfil elegido.
 
 El [`PdfTextReader`](src/extractions/pdfTextReader.ts) recupera el texto, [`ExtractionsService`](src/extractions/extractions.service.ts) coordina el flujo y [`ModelClient`](src/extractions/model/model.client.ts) adapta la petición al proveedor. Los perfiles concentran las decisiones específicas de cada tipo de documento.
+
+## Pruebas
+
+- `npm test` ejecuta las pruebas unitarias.
+- `npm run test:e2e` comprueba la carga y la extracción de PDFs con un proveedor simulado. Podés correr ambas suites sin una clave de API.

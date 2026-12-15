@@ -1,5 +1,5 @@
 import type { JsonObjectSchema } from '../../model.types.js';
-import { InvoiceExtraction } from './types.js';
+import { InvoiceExtraction } from './invoice.types.js';
 
 const nullableString = {
   anyOf: [{ type: 'string' }, { type: 'null' }],

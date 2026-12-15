@@ -1,13 +1,3 @@
-export interface InvoiceExtraction {
-  issuerName: string | null;
-  invoiceNumber: string | null;
-  issuedOn: string | null;
-  dueOn: string | null;
-  currency: string | null;
-  totalAmount: string | null;
-  summary: string | null;
-}
-
 export const INVOICE_SYSTEM_PROMPT = `Extraé los datos de la factura a partir del texto. Usá null cuando 
 un dato no figure o sea ambiguo. issuerName es la razón social del emisor. Conservá los ceros y el
  guion del número de factura. Devolvé las fechas en YYYY-MM-DD. Para dueOn, buscá la fecha asociada a «Fecha Vto.» o

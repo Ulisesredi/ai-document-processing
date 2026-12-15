@@ -1,15 +1,13 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { ExtractionsModule } from './extractions/extractions.module.js';
 import { ConfigModule } from '@nestjs/config';
 
 @Module({
   imports: [
-    ExtractionsModule,
     ConfigModule.forRoot({ isGlobal: true, cache: true }),
+    ExtractionsModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [],
+  providers: [],
 })
 export class AppModule {}
