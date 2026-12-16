@@ -1,58 +1,43 @@
+import { z } from 'zod';
 import type { JsonObjectSchema } from '../../model.types.js';
-import { InvoiceExtraction } from './invoice.types.js';
 
-const nullableString = {
-  anyOf: [{ type: 'string' }, { type: 'null' }],
-} as const;
+export const invoiceSchema = z.strictObject({
+  issuerName: z.nullable(z.string()),
+  invoiceNumber: z.nullable(z.string()),
+  issuedOn: z.nullable(z.string()),
+  dueOn: z.nullable(z.string()),
+  currency: z.nullable(z.string()),
+  totalAmount: z.nullable(z.string()),
+  summary: z.nullable(z.string()),
+});
 
-export const invoiceJsonSchema = {
-  type: 'object',
-  properties: {
-    issuerName: nullableString,
-    invoiceNumber: nullableString,
-    issuedOn: nullableString,
-    dueOn: nullableString,
-    currency: nullableString,
-    totalAmount: nullableString,
-    summary: nullableString,
-  },
-  required: [
-    'issuerName',
-    'invoiceNumber',
-    'issuedOn',
-    'dueOn',
-    'currency',
-    'totalAmount',
-    'summary',
-  ],
-  additionalProperties: false,
-} as const satisfies JsonObjectSchema;
+export type InvoiceExtraction = z.infer<typeof invoiceSchema>;
 
-const invoiceFields = invoiceJsonSchema.required;
+const { type, properties, required, additionalProperties } =
+  z.toJSONSchema(invoiceSchema);
+
+if (
+  type !== 'object' ||
+  !properties ||
+  !required ||
+  additionalProperties !== false
+) {
+  throw new Error('Invoice schema must generate a strict JSON object schema.');
+}
+
+export const invoiceJsonSchema: JsonObjectSchema = {
+  type,
+  properties,
+  required,
+  additionalProperties,
+};
 
 export function parseInvoiceExtraction(value: unknown): InvoiceExtraction {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  const result = invoiceSchema.safeParse(value);
+
+  if (!result.success) {
     throw new Error('Model returned an invalid invoice extraction.');
   }
 
-  const record = value as Record<string, unknown>;
-  const keys = Object.keys(record);
-  const hasUnexpectedFields = keys.some(
-    (key) => !invoiceFields.includes(key as (typeof invoiceFields)[number]),
-  );
-  const hasInvalidFields = invoiceFields.some(
-    (field) =>
-      !(field in record) ||
-      (record[field] !== null && typeof record[field] !== 'string'),
-  );
-
-  if (
-    hasUnexpectedFields ||
-    hasInvalidFields ||
-    keys.length !== invoiceFields.length
-  ) {
-    throw new Error('Model returned an invalid invoice extraction.');
-  }
-
-  return record as unknown as InvoiceExtraction;
+  return result.data;
 }

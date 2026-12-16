@@ -1,4 +1,4 @@
-import type { InvoiceExtraction } from '../../src/extractions/model/profiles/invoice/invoice.types.js';
+import type { InvoiceExtraction } from '../../src/extractions/model/profiles/invoice/invoice.schema.js';
 
 export const invoiceFixture: InvoiceExtraction = {
   issuerName: 'Comercio de Ejemplo S.A.',
