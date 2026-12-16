@@ -1,9 +1,5 @@
-export const INVOICE_SYSTEM_PROMPT = `Extraé los datos de la factura a partir del texto. Usá null cuando 
-un dato no figure o sea ambiguo. issuerName es la razón social del emisor. Conservá los ceros y el
- guion del número de factura. Devolvé las fechas en YYYY-MM-DD. Para dueOn, buscá la fecha asociada a «Fecha Vto.» o
- «Vencimiento» de la factura. La fecha puede aparecer antes o después de la etiqueta en la misma línea.
-  Excluí las fechas de las líneas que mencionan CAE o CAEA. Si encontrás un vencimiento de la factura 
-  claramente identificado, devolvelo aunque coincida con la fecha de emisión. Para totalAmount usá el 
-  importe final como texto decimal con punto y sin separadores de miles. Si una factura argentina indica
-  pesos, usá ARS como currency. Escribí summary en español, en una o dos oraciones, con el tipo de factura
-    y el concepto facturado.`;
+export const INVOICE_SYSTEM_PROMPT = `Extract the invoice data from the provided text. Use null when a value is missing or ambiguous.
+For issuerName, use the issuer's legal name. Preserve the zeros and hyphen in the invoice number. Return dates in YYYY-MM-DD format.
+For dueOn, look for the invoice date associated with "Fecha Vto." or "Vencimiento". The date may appear before or after the label on the same line. Exclude dates on lines that mention CAE or CAEA. Return a clearly identified invoice due date even if it matches the issue date.
+For totalAmount, use the final invoice total as a decimal string with a period as the decimal separator and no thousands separators. If an Argentine invoice specifies pesos, use ARS for currency.
+Write summary in Spanish, in one or two sentences, describing the invoice type and what was billed.`;

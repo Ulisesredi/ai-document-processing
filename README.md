@@ -1,92 +1,98 @@
 # AI Document Processing
 
-API en NestJS para extraer datos estructurados de PDFs con un modelo de IA. Este repositorio sirve como punto de partida para otros proyectos. Cada fork puede incorporar sus propios tipos de documento mediante perfiles y reutilizar el flujo de carga, lectura y extracción.
+A NestJS API that uses an AI model to extract structured data from PDFs. This repository is a starting point for other projects. Each fork can add document types through profiles and reuse the same upload, reading, and extraction flow.
 
-El perfil incluido, `invoice`, extrae los datos principales de una factura y genera una descripción breve. El tipo de documento se elige en cada petición con `type`. El proveedor y el modelo se configuran por entorno.
+The included `invoice` profile extracts key invoice fields and generates a short summary. Each request selects a document type with the `type` query parameter. Environment variables configure the provider and model.
 
-El flujo actual admite PDFs con texto extraíble de hasta **5 MiB**. Los documentos escaneados que requieren OCR quedan fuera de esta versión.
+The current flow accepts PDFs with extractable text up to **5 MiB**. OCR for scanned documents is planned as a future enhancement.
 
-## Arquitectura
+## Architecture
 
-| Componente | Responsabilidad |
+| Component | Responsibility |
 | --- | --- |
-| [ExtractionsController](src/extractions/extractions.controller.ts) | Recibe la carga, valida el PDF y comprueba que `type` corresponda a un perfil registrado. |
-| [PdfTextReader](src/extractions/pdfTextReader.ts) | Lee el PDF y devuelve el texto con su número de página. |
-| [ExtractionsService](src/extractions/extractions.service.ts) | Prepara el texto por página y selecciona el perfil para la extracción. |
-| [ModelClient](src/extractions/model/model.client.ts) | Envía el prompt y el JSON Schema al modelo, maneja los errores del proveedor y aplica el parser del perfil a la respuesta. |
+| [ExtractionsController](src/extractions/extractions.controller.ts) | Receives the upload, validates the PDF, and checks that `type` matches a registered profile. |
+| [PdfTextReader](src/extractions/pdfTextReader.ts) | Reads the PDF and returns the text with its page number. |
+| [ExtractionsService](src/extractions/extractions.service.ts) | Prepares the text by page and selects the extraction profile. |
+| [ModelClient](src/extractions/model/model.client.ts) | Sends the prompt and JSON Schema to the model, handles provider errors, and parses the response with the selected profile. |
 
-Cada [perfil](src/extractions/model/profiles/index.ts) reúne un `prompt`, un `schema` y una función `parse`. El perfil `invoice` define el contrato una sola vez en Zod y de ahí deriva el tipo TypeScript, el JSON Schema enviado al modelo y la validación en el servidor. Esa validación comprueba la forma de la respuesta. La exactitud de los datos se evalúa comparándolos con el PDF.
+Each [profile](src/extractions/model/profiles/index.ts) defines a `prompt`, a `schema`, and a `parse` function. The `invoice` profile uses a single Zod schema to infer the TypeScript type, generate the JSON Schema sent to the model, and validate the response on the server. Validation checks the response structure. Compare the extracted values with the PDF to assess accuracy.
 
-## Empezar desde un fork
+## Getting started from a fork
 
-Para ejecutar el proyecto, usá **Node.js 24.15.0 o posterior dentro de la rama 24**. Creá un fork, clonalo e instalá las dependencias.
+Use **Node.js 24.15.0 or a later 24.x release**. Fork the repository, clone your fork, and install the dependencies.
 
 ```bash
-git clone URL_DE_TU_FORK ai-document-processing
+git clone YOUR_FORK_URL ai-document-processing
 cd ai-document-processing
 npm ci
 ```
 
-Copiá [`.env.sample`](.env.sample) a `.env` y completá las variables. Los valores del ejemplo corresponden a GroqCloud.
+Copy [`.env.sample`](.env.sample) to `.env` and fill in the variables. The example values are for GroqCloud.
 
 ```dotenv
 MODEL_ENDPOINT=https://api.groq.com/openai/v1/chat/completions
 MODEL_ID=openai/gpt-oss-20b
-MODEL_API_KEY=tu_clave
+MODEL_API_KEY=your_api_key
 ```
 
-`MODEL_ENDPOINT` es la URL completa de Chat Completions. Para usar otro servicio o modelo, verificá que admita ese formato y salidas estructuradas con JSON Schema en modo estricto. El texto extraído del PDF se envía al proveedor configurado.
+`MODEL_ENDPOINT` is the full Chat Completions URL. To use a different service or model, check that it supports that API format and strict structured outputs with JSON Schema. The API sends the text extracted from the PDF to the configured provider.
 
-En producción (`NODE_ENV=production`), `MODEL_ENDPOINT` debe usar HTTPS. En desarrollo se permite HTTP. La aplicación valida las tres variables de modelo antes de abrir el puerto.
+In production (`NODE_ENV=production`), `MODEL_ENDPOINT` must use HTTPS. Development also supports HTTP. The app validates all three model settings before it starts listening.
 
-Iniciá el servidor con `npm run start:dev`. La API escucha en `http://localhost:3000` por defecto. Podés cambiar el puerto con `PORT`.
+Start the server with `npm run start:dev`. The API listens on `http://localhost:3000` by default. Set `PORT` to use a different port.
 
-## Extraer una factura
+## Extract an invoice
 
-Enviá `POST /extractions?type=invoice` con un archivo en el campo `file` de `multipart/form-data`. `type` es obligatorio y debe aparecer una sola vez con el identificador de un perfil registrado.
+Send a `POST` request to `/extractions?type=invoice` with a PDF in the `file` field of a `multipart/form-data` request. Include the `type` query parameter exactly once with the ID of a registered profile.
 
 ```bash
-curl -F "file=@factura.pdf" "http://localhost:3000/extractions?type=invoice"
+curl -F "file=@invoice.pdf" "http://localhost:3000/extractions?type=invoice"
 ```
 
-En PowerShell, usá `curl.exe`. En Postman, elegí **Body → form-data** y configurá `file` como tipo **File**.
+In PowerShell, use `curl.exe`. In Postman, select **Body → form-data** and set the `file` field type to **File**.
 
-Una extracción exitosa devuelve `200 OK`. El perfil `invoice` devuelve este formato:
+A successful extraction returns `200 OK`. The `invoice` profile returns a response in this format.
 
 ```json
 {
-  "issuerName": "Comercio de Ejemplo S.A.",
+  "issuerName": "Example Store S.A.",
   "invoiceNumber": "0001-00000042",
   "issuedOn": "2026-01-10",
   "dueOn": null,
   "currency": "ARS",
   "totalAmount": "15000.00",
-  "summary": "Factura por la compra de un producto."
+  "summary": "Invoice for the purchase of a product."
 }
 ```
 
-Las siete claves siempre están presentes. En este perfil, cada valor es texto o `null` cuando el documento no respalda un dato.
+All seven keys are always present. In this profile, each value is a string or `null` when the document does not provide the data.
 
-| Estado | Cuándo ocurre |
+| Status | When it occurs |
 | --- | --- |
-| `400 Bad Request` | Falta el archivo, su formato no corresponde a un PDF o `type` no es válido. |
-| `413 Payload Too Large` | El archivo supera los 5 MiB. |
-| `422 Unprocessable Entity` | El PDF no tiene texto extraíble. |
-| `502 Bad Gateway` | Falla la llamada al proveedor o su respuesta no cumple el contrato. |
-| `504 Gateway Timeout` | La llamada al proveedor supera los 10 segundos. |
+| `400 Bad Request` | The file is missing, the file is not a PDF, or `type` is invalid. |
+| `413 Payload Too Large` | The file exceeds 5 MiB. |
+| `422 Unprocessable Entity` | The PDF has no extractable text. |
+| `502 Bad Gateway` | The provider request fails or its response does not match the contract. |
+| `504 Gateway Timeout` | The provider request exceeds 10 seconds. |
 
-## Agregar un tipo de documento
+## Add a document type
 
-1. **Definí el contrato.** Creá una carpeta para el tipo en [`profiles`](src/extractions/model/profiles). Por ejemplo, `certificate` puede definir `holder`, `issuedOn` y `dueOn`. Usá [`invoice.schema.ts`](src/extractions/model/profiles/invoice/invoice.schema.ts) como referencia para declarar un objeto estricto de Zod y derivar el tipo, el JSON Schema y el parser. Si un dato puede faltar en el PDF, mantené su clave obligatoria y admití `null`.
-2. **Escribí el prompt.** Describí qué significa cada campo, de qué parte del documento debe salir y cómo representarlo. Podés tomar como referencia [`invoice.prompt.ts`](src/extractions/model/profiles/invoice/invoice.prompt.ts).
-3. **Registrá el perfil.** En [`profiles/index.ts`](src/extractions/model/profiles/index.ts), agregá `certificate` al objeto `profiles` con su `prompt`, `schema` y `parse`. El identificador queda disponible en la misma ruta de extracción.
-4. **Probalo con un PDF de ejemplo.** Enviá una carga con el nuevo `type` y compará el resultado con el documento. Incluí un caso con un dato ausente para verificar cómo se representa.
+1. **Define the contract.** Create a directory for the document type under [`profiles`](src/extractions/model/profiles). For example, `certificate` could include `holder`, `issuedOn`, and `dueOn`. Use a strict Zod object to derive the TypeScript type, JSON Schema, and parser. If a value may be absent from the PDF, keep its key required and allow `null`. See [`invoice.schema.ts`](src/extractions/model/profiles/invoice/invoice.schema.ts).
+2. **Write the prompt.** Explain what each field means, where to find it in the document, and how to represent it. See [`invoice.prompt.ts`](src/extractions/model/profiles/invoice/invoice.prompt.ts).
+3. **Register the profile.** Add `certificate` to the `profiles` object with its `prompt`, `schema`, and `parse` function. The identifier then becomes available on the existing extraction route. See [`profiles/index.ts`](src/extractions/model/profiles/index.ts).
+4. **Try a sample PDF.** Upload a document using the new `type` and compare the result with the source. Include a document with a missing value to check how the response represents it.
 
 ```bash
-curl -F "file=@certificado.pdf" "http://localhost:3000/extractions?type=certificate"
+curl -F "file=@certificate.pdf" "http://localhost:3000/extractions?type=certificate"
 ```
 
-## Pruebas
+## Future enhancement · OCR
 
-- `npm test` ejecuta las pruebas unitarias.
-- `npm run test:e2e` comprueba la carga y la extracción de PDFs con un proveedor simulado. Podés correr ambas suites sin una clave de API.
+To support scanned and mixed PDFs, preserve the original page numbers and apply OCR to pages without extractable text. The extractor would continue to receive text by page.
+
+For an initial trial, render the relevant pages with `pdf-parse` and process them with Tesseract. Use a scanned invoice and a mixed PDF to measure latency and check the invoice number, date, and total against the originals. If a future project needs managed OCR on AWS, evaluate Amazon Textract and its asynchronous S3 workflow for multipage PDFs.
+
+## Tests
+
+- `npm test` runs the unit tests.
+- `npm run test:e2e` verifies PDF uploads and extraction with a mocked provider. Both suites run without an API key.
