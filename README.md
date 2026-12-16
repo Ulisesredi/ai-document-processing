@@ -18,6 +18,8 @@ MODEL_API_KEY=tu_clave
 
 `MODEL_ENDPOINT` es la URL completa de Chat Completions. Para usar otro servicio o modelo, verificá que admita ese formato y salidas estructuradas con JSON Schema en modo estricto. El texto extraído del PDF se envía al proveedor configurado.
 
+En producción (`NODE_ENV=production`), `MODEL_ENDPOINT` debe usar HTTPS. En desarrollo se permite HTTP. La aplicación valida las tres variables de modelo antes de abrir el puerto.
+
 Iniciá el servidor con `npm run start:dev`. La API escucha en `http://localhost:3000` por defecto. Podés cambiar el puerto con `PORT`.
 
 ## Extraer una factura
